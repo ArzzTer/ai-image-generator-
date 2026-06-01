@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  ai-image-generator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ai-image-generator
+    image: ai-image-generator:latest
+    
+    # Port mapping
+    ports:
+      - "7860:7860"
+    
+    # Volume mounts for model caching
+    volumes:
+      - ./models:/app/models
+      - ./outputs:/app/outputs
+    
+    # Environment variables
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+      - HF_HOME=/app/models
+      - TORCH_HOME=/app/models
+    
+    # GPU support
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    
+    # Restart policy
+    restart: unless-stopped
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7860/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
